@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  username    String    @unique
+  email       String    @unique
+  password    String
+  bio         String?
+  avatar      String?
+  isVerified  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tweets      Tweet[]
+  likes       Like[]
+  following   Follow[]  @relation("Following")
+  followers   Follow[]  @relation("Followers")
+}
+
+model Tweet {
+  id          Int       @id @default(autoincrement())
+  content     String
+  image       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  authorId    Int
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  parentId    Int?
+  parent      Tweet?    @relation("Replies", fields: [parentId], references: [id])
+  replies     Tweet[]   @relation("Replies")
+
+  likes       Like[]
+}
+
+model Like {
+  id        Int      @id @default(autoincrement())
+
+  userId    Int
+  tweetId   Int
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tweet     Tweet    @relation(fields: [tweetId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tweetId])
+}
+
+model Follow {
+  id            Int   @id @default(autoincrement())
+
+  followerId    Int
+  followingId   Int
+
+  follower      User @relation("Followers", fields: [followerId], references: [id], onDelete: Cascade)
+  following     User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
